@@ -151,3 +151,14 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.cek_status_pesanan(TEXT, TEXT) TO anon, authenticated;
+
+-- Hak akses tabel (diperlukan oleh beberapa project Supabase terbaru)
+GRANT SELECT ON public.layanan TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.pelanggan,
+  public.layanan,
+  public.pesanan,
+  public.riwayat_status,
+  public.notifikasi
+TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;

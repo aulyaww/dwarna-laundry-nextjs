@@ -19,12 +19,16 @@ export default function AdminLoginPage() {
     setLoading(true);
     try {
       const supabase = createClient();
+      const rawIdentifier = email.trim();
+      const loginEmail = rawIdentifier.includes('@')
+        ? rawIdentifier
+        : `${rawIdentifier}@dwarnalaundry.com`;
       const { error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: loginEmail,
         password,
       });
       if (authError) {
-        setError('Email atau password tidak sesuai.');
+        setError('Username/email atau password tidak sesuai.');
         setLoading(false);
         return;
       }
@@ -125,7 +129,7 @@ export default function AdminLoginPage() {
               <form onSubmit={handleSubmit} autoComplete="on">
                 <div className="form-field login-form-field">
                   <label className="sr-only" htmlFor="email">
-                    Email Admin
+                    Username atau Email Admin
                   </label>
                   <div className="login-field-wrap">
                     <span className="login-field-icon" aria-hidden="true">
@@ -134,10 +138,10 @@ export default function AdminLoginPage() {
                     <input
                       id="email"
                       name="email"
-                      type="email"
+                      type="text"
                       required
-                      autoComplete="email"
-                      placeholder="Email Admin"
+                      autoComplete="username"
+                      placeholder="Username atau Email Admin"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
