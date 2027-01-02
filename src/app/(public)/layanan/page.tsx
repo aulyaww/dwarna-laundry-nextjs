@@ -35,13 +35,6 @@ export default function LayananPage() {
                 <h3>{item.nama}</h3>
                 <p>{item.durasi}</p>
               </div>
-              <Link
-                href="/kontak"
-                className="circle-link"
-                aria-label={`Tanya layanan ${item.nama}`}
-              >
-                →
-              </Link>
             </div>
 
             <p className="service-price">{item.harga}</p>

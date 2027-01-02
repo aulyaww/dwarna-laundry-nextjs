@@ -152,13 +152,6 @@ export default function HomePage() {
                   <h3>{s.nama}</h3>
                   <p>{s.desc}</p>
                 </div>
-                <Link
-                  href="/kontak"
-                  className="circle-link"
-                  aria-label={`Info layanan ${s.nama}`}
-                >
-                  →
-                </Link>
               </div>
               <p className="service-price">Harga sesuai konfirmasi mitra</p>
             </article>
