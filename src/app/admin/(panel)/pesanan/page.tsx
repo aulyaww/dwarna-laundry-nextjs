@@ -16,6 +16,13 @@ type OrderRow = {
   layanan: { nama_layanan: string } | null;
 };
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 export default function PesananPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [search, setSearch] = useState('');
@@ -48,6 +55,19 @@ export default function PesananPage() {
     load();
   }, []);
 
+  const counts = useMemo(() => {
+    const map: Record<string, number> = {
+      Diterima: 0,
+      Diproses: 0,
+      Dikemas: 0,
+      Selesai: 0,
+    };
+    for (const o of orders) {
+      if (o.status in map) map[o.status]++;
+    }
+    return map;
+  }, [orders]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((o) => {
@@ -62,13 +82,19 @@ export default function PesananPage() {
   }, [orders, search, statusFilter]);
 
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      {/* Header Banner */}
+      <section className="adm-v2-head">
         <div>
+          <span className="adm-v2-eyebrow">MANAJEMEN PESANAN</span>
           <h1>Data Pesanan</h1>
-          <p>Cari dan pantau pesanan laundry yang tersimpan di Supabase.</p>
+          <p>Cari, filter, dan pantau seluruh pesanan laundry di Supabase.</p>
         </div>
-      </div>
+        <Link className="btn" href="/admin/pesanan/tambah">
+          <i className="fa-solid fa-plus" aria-hidden="true" />
+          &nbsp; Tambah Pesanan
+        </Link>
+      </section>
 
       {error && (
         <div role="alert" className="app-alert alert-error">
@@ -76,25 +102,44 @@ export default function PesananPage() {
         </div>
       )}
 
-      <div className="page-quick-action">
-        <Link className="btn btn-sm" href="/admin/pesanan/tambah">
-          + Tambah Pesanan
-        </Link>
-      </div>
+      {/* Status Filter Chips */}
+      <section className="adm-v2-chips-row" aria-label="Filter status pesanan">
+        <button
+          type="button"
+          className={`adm-v2-chip${statusFilter === '' ? ' is-active' : ''}`}
+          onClick={() => setStatusFilter('')}
+        >
+          <span>Semua</span>
+          <b>{loading ? '…' : orders.length}</b>
+        </button>
+        {STATUS_LIST.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`adm-v2-chip${statusFilter === s ? ' is-active' : ''}`}
+            onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
+          >
+            <span>{s}</span>
+            <b>{loading ? '…' : counts[s] ?? 0}</b>
+          </button>
+        ))}
+      </section>
 
-      <section className="admin-card">
-        <div className="filter-row">
-          <div className="search-input">
-            ⌕ &nbsp;
+      {/* Data Card */}
+      <section className="adm-v2-card">
+        <div className="adm-v2-toolbar">
+          <div className="adm-v2-search">
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
             <input
               type="search"
-              placeholder="Cari kode, pelanggan, atau layanan"
+              placeholder="Cari kode, pelanggan, atau layanan..."
               aria-label="Cari pesanan"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <select
+            className="adm-v2-select"
             aria-label="Filter status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -106,11 +151,11 @@ export default function PesananPage() {
               </option>
             ))}
           </select>
-          <span className="date-badge">{filtered.length} pesanan</span>
+          <span className="adm-v2-count">{filtered.length} pesanan</span>
         </div>
 
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table adm-v2-table">
             <thead>
               <tr>
                 <th>Kode</th>
@@ -122,34 +167,48 @@ export default function PesananPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((o) => (
-                <tr key={o.id_pesanan}>
-                  <td className="code-cell">{o.kode_pesanan}</td>
-                  <td>{o.pelanggan?.nama ?? '–'}</td>
-                  <td>{o.layanan?.nama_layanan ?? '–'}</td>
-                  <td>
-                    <StatusBadge status={o.status} />
-                  </td>
-                  <td>{waktu(o.tanggal_masuk)}</td>
-                  <td>
-                    <Link
-                      className="action-link"
-                      href={`/admin/pesanan/${o.id_pesanan}`}
-                    >
-                      Lihat detail →
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((o) => {
+                const nama = o.pelanggan?.nama ?? '–';
+                return (
+                  <tr key={o.id_pesanan}>
+                    <td className="code-cell">
+                      <span className="adm-v2-code">{o.kode_pesanan}</span>
+                    </td>
+                    <td>
+                      <div className="adm-v2-person">
+                        <span className="adm-v2-avatar" aria-hidden="true">
+                          {getInitials(nama)}
+                        </span>
+                        <strong>{nama}</strong>
+                      </div>
+                    </td>
+                    <td>{o.layanan?.nama_layanan ?? '–'}</td>
+                    <td>
+                      <StatusBadge status={o.status} />
+                    </td>
+                    <td className="adm-v2-muted">{waktu(o.tanggal_masuk)}</td>
+                    <td>
+                      <Link
+                        className="adm-v2-action-btn"
+                        href={`/admin/pesanan/${o.id_pesanan}`}
+                      >
+                        Detail →
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6}>Belum ada pesanan.</td>
+                  <td colSpan={6} className="adm-v2-empty-cell">
+                    Belum ada pesanan yang cocok.
+                  </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
-    </>
+    </div>
   );
 }

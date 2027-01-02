@@ -36,7 +36,10 @@ export default function DetailPesananPage() {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [newStatus, setNewStatus] = useState('');
-  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: 'error' | 'success';
+    text: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -126,7 +129,10 @@ export default function DetailPesananPage() {
         });
       }
 
-      setFeedback({ type: 'success', text: 'Status pesanan berhasil diperbarui.' });
+      setFeedback({
+        type: 'success',
+        text: 'Status pesanan berhasil diperbarui.',
+      });
       await loadData();
     } catch {
       setFeedback({ type: 'error', text: 'Gagal memperbarui status.' });
@@ -137,31 +143,52 @@ export default function DetailPesananPage() {
 
   if (loading) {
     return (
-      <section className="admin-card">
-        <p>Memuat detail pesanan...</p>
-      </section>
+      <div className="adm-v2">
+        <section className="adm-v2-card adm-v2-card-pad">
+          <p>Memuat detail pesanan...</p>
+        </section>
+      </div>
     );
   }
 
   if (!order) {
     return (
-      <section className="admin-card">
-        <p>Pesanan tidak ditemukan.</p>
-        <Link className="section-link" href="/admin/pesanan">
-          ← Kembali ke daftar pesanan
-        </Link>
-      </section>
+      <div className="adm-v2">
+        <section className="adm-v2-card adm-v2-card-pad">
+          <p>Pesanan tidak ditemukan.</p>
+          <Link className="section-link" href="/admin/pesanan">
+            ← Kembali ke daftar pesanan
+          </Link>
+        </section>
+      </div>
     );
   }
 
+  const currentPos = STATUS_LIST.indexOf(
+    order.status as (typeof STATUS_LIST)[number]
+  );
+
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      <section className="adm-v2-head">
         <div>
-          <h1>Detail Pesanan</h1>
-          <p>Informasi dan perubahan status pesanan.</p>
+          <span className="adm-v2-eyebrow">DETAIL PESANAN</span>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            {order.kode_pesanan}
+            <StatusBadge status={order.status} />
+          </h1>
+          <p>Informasi lengkap dan pembaruan status pesanan pelanggan.</p>
         </div>
-      </div>
+        <div className="adm-v2-head-actions">
+          <Link href={`/admin/pesanan/${id}/nota`} className="btn">
+            <i className="fa-solid fa-receipt" aria-hidden="true" />
+            &nbsp; Lihat Nota
+          </Link>
+          <Link className="btn btn-secondary" href="/admin/pesanan">
+            ← Kembali
+          </Link>
+        </div>
+      </section>
 
       {feedback && (
         <div
@@ -172,72 +199,83 @@ export default function DetailPesananPage() {
         </div>
       )}
 
-      <div
-        className="page-quick-action"
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          gap: 20,
-          flexWrap: 'wrap',
-        }}
-      >
-        <Link className="section-link" href="/admin/pesanan">
-          ← Kembali ke Pesanan
-        </Link>
-      </div>
+      {/* Mini Progress Stepper */}
+      <section className="adm-v2-card adm-v2-card-pad">
+        <div className="adm-v2-mini-stepper">
+          {STATUS_LIST.map((st, idx) => {
+            const done = idx <= currentPos;
+            return (
+              <div
+                key={st}
+                className={`adm-v2-step-node${done ? ' is-done' : ''}`}
+              >
+                <span className="adm-v2-step-dot" aria-hidden="true">
+                  {done ? <i className="fa-solid fa-check" /> : idx + 1}
+                </span>
+                <b>{st}</b>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-      <div className="detail-grid">
-        <section className="admin-card">
-          <div className="admin-card-head">
-            <h2>{order.kode_pesanan}</h2>
-            <StatusBadge status={order.status} />
+      <div className="adm-v2-split">
+        <section className="adm-v2-card adm-v2-card-pad">
+          <h2 className="adm-v2-section-title">Data Pelanggan</h2>
+          <div className="adm-v2-kv">
+            <div>
+              <small>Nama Pelanggan</small>
+              <b>{order.pelanggan?.nama ?? '–'}</b>
+            </div>
+            <div>
+              <small>Nomor WhatsApp</small>
+              <b>{order.pelanggan?.no_whatsapp ?? '–'}</b>
+            </div>
           </div>
-          <h3>Data Pelanggan</h3>
-          <div className="kv-grid app-kv">
-            <span>
-              Nama<b>{order.pelanggan?.nama ?? '–'}</b>
-            </span>
-            <span>
-              WhatsApp<b>{order.pelanggan?.no_whatsapp ?? '–'}</b>
-            </span>
-          </div>
+
           <div className="divider-line" />
-          <h3>Detail Laundry</h3>
-          <div className="kv-grid app-kv">
-            <span>
-              Layanan<b>{order.layanan?.nama_layanan ?? '–'}</b>
-            </span>
-            <span>
-              Jumlah
+
+          <h2 className="adm-v2-section-title">Detail Laundry</h2>
+          <div className="adm-v2-kv">
+            <div>
+              <small>Layanan</small>
+              <b>{order.layanan?.nama_layanan ?? '–'}</b>
+            </div>
+            <div>
+              <small>Jumlah</small>
               <b>
                 {order.jumlah} {order.layanan?.satuan ?? ''}
               </b>
-            </span>
-            <span>
-              Estimasi harga layanan<b>{rupiah(order.total_harga)}</b>
-            </span>
-            <span>
-              Tanggal Masuk<b>{waktu(order.tanggal_masuk)}</b>
-            </span>
-            <span>
-              Estimasi Selesai<b>{waktu(order.estimasi_selesai)}</b>
-            </span>
+            </div>
+            <div>
+              <small>Estimasi Harga Layanan</small>
+              <b className="adm-v2-price">{rupiah(order.total_harga)}</b>
+            </div>
+            <div>
+              <small>Tanggal Masuk</small>
+              <b>{waktu(order.tanggal_masuk)}</b>
+            </div>
+            <div>
+              <small>Estimasi Selesai</small>
+              <b>{waktu(order.estimasi_selesai)}</b>
+            </div>
           </div>
+
           <div className="divider-line" />
-          <h3>Catatan</h3>
-          <p style={{ whiteSpace: 'pre-wrap' }}>
-            {order.catatan || 'Tidak ada catatan.'}
+
+          <h2 className="adm-v2-section-title">Catatan</h2>
+          <p className="adm-v2-note">
+            {order.catatan || 'Tidak ada catatan khusus.'}
           </p>
         </section>
 
-        <aside className="admin-card detail-aside">
-          <h2>Perbarui Status Laundry</h2>
+        <aside className="adm-v2-card adm-v2-card-pad">
+          <h2 className="adm-v2-section-title">Perbarui Status Laundry</h2>
           <p className="inline-help">
-            Perubahan status tersimpan ke database dan muncul di halaman cek
+            Perubahan tersimpan ke database dan langsung tampil pada halaman cek
             status pelanggan.
           </p>
-          <form onSubmit={handleUpdate}>
+          <form onSubmit={handleUpdate} style={{ marginTop: 12 }}>
             <div className="form-field">
               <label htmlFor="status">Pilih Status</label>
               <select
@@ -258,7 +296,8 @@ export default function DetailPesananPage() {
               type="submit"
               disabled={saving}
             >
-              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+              <i className="fa-solid fa-floppy-disk" aria-hidden="true" />
+              &nbsp; {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>
           </form>
 
@@ -274,24 +313,29 @@ export default function DetailPesananPage() {
               marginTop: 12,
             }}
           >
-            <i className="fa-solid fa-receipt" />
-            Lihat Nota
+            <i className="fa-solid fa-receipt" aria-hidden="true" />
+            Lihat Nota &amp; Kirim WA
           </Link>
 
           <div className="divider-line" />
 
-          <h2>Riwayat Proses</h2>
-          <ul className="history-list">
+          <h2 className="adm-v2-section-title">Riwayat Proses</h2>
+          <ul className="adm-v2-timeline">
             {history.map((s) => (
               <li key={s.id_riwayat}>
-                <strong>{s.status_baru}</strong>
-                <small>{waktu(s.berubah_pada)} • Admin</small>
+                <span className="adm-v2-tl-dot" aria-hidden="true" />
+                <div>
+                  <strong>{s.status_baru}</strong>
+                  <small>{waktu(s.berubah_pada)} • Admin</small>
+                </div>
               </li>
             ))}
           </ul>
-          {history.length === 0 && <p>Belum ada riwayat.</p>}
+          {history.length === 0 && (
+            <p className="inline-help">Belum ada riwayat.</p>
+          )}
         </aside>
       </div>
-    </>
+    </div>
   );
 }

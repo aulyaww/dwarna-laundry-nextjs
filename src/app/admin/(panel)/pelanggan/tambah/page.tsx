@@ -57,16 +57,20 @@ export default function TambahPelangganPage() {
   }
 
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      <section className="adm-v2-head">
         <div>
+          <span className="adm-v2-eyebrow">INPUT PELANGGAN</span>
           <h1>Tambah Pelanggan</h1>
           <p>Masukkan data pelanggan yang akan digunakan untuk pesanan.</p>
         </div>
-      </div>
+        <Link className="btn btn-secondary" href="/admin/pelanggan">
+          ← Kembali ke Pelanggan
+        </Link>
+      </section>
 
-      <section className="admin-card form-width">
-        <h2>Informasi Pelanggan</h2>
+      <section className="adm-v2-card adm-v2-card-pad adm-v2-form-narrow">
+        <h2 className="adm-v2-section-title">Informasi Pelanggan</h2>
         {error && (
           <div role="alert" className="app-alert alert-error">
             {error}
@@ -112,16 +116,21 @@ export default function TambahPelangganPage() {
               onChange={(e) => setAlamat(e.target.value)}
             />
           </div>
+          <p className="inline-help">
+            Nomor WhatsApp ini akan digunakan pelanggan untuk verifikasi saat
+            mengecek status pesanan.
+          </p>
           <div className="form-actions">
             <Link className="btn btn-secondary" href="/admin/pelanggan">
               Batal
             </Link>
             <button className="btn" type="submit" disabled={submitting}>
-              {submitting ? 'Menyimpan...' : 'Simpan Pelanggan'}
+              <i className="fa-solid fa-floppy-disk" aria-hidden="true" />
+              &nbsp; {submitting ? 'Menyimpan...' : 'Simpan Pelanggan'}
             </button>
           </div>
         </form>
       </section>
-    </>
+    </div>
   );
 }

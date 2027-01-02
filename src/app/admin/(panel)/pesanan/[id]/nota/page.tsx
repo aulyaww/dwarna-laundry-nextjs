@@ -49,20 +49,24 @@ export default function NotaPesananPage() {
 
   if (loading) {
     return (
-      <section className="admin-card">
-        <p>Memuat nota pesanan...</p>
-      </section>
+      <div className="adm-v2">
+        <section className="adm-v2-card adm-v2-card-pad">
+          <p>Memuat nota pesanan...</p>
+        </section>
+      </div>
     );
   }
 
   if (!order) {
     return (
-      <section className="admin-card">
-        <p>Pesanan tidak ditemukan.</p>
-        <Link className="section-link" href="/admin/pesanan">
-          ← Kembali ke daftar pesanan
-        </Link>
-      </section>
+      <div className="adm-v2">
+        <section className="adm-v2-card adm-v2-card-pad">
+          <p>Pesanan tidak ditemukan.</p>
+          <Link className="section-link" href="/admin/pesanan">
+            ← Kembali ke daftar pesanan
+          </Link>
+        </section>
+      </div>
     );
   }
 
@@ -97,59 +101,60 @@ export default function NotaPesananPage() {
   }
 
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      <section className="adm-v2-head">
         <div>
-          <h1>Nota Pesanan</h1>
-          <p>Rincian nota berdasarkan data pesanan.</p>
+          <span className="adm-v2-eyebrow">NOTA PESANAN</span>
+          <h1>{order.kode_pesanan}</h1>
+          <p>Rincian nota siap disalin atau dikirim manual ke WhatsApp.</p>
         </div>
-      </div>
-
-      <div className="page-quick-action">
-        <Link className="section-link" href={`/admin/pesanan/${id}`}>
-          ← Kembali ke Detail Pesanan
+        <Link className="btn btn-secondary" href={`/admin/pesanan/${id}`}>
+          ← Kembali ke Detail
         </Link>
-      </div>
+      </section>
 
-      <section className="admin-card form-width">
-        <h2>Nota Pesanan</h2>
-        <pre
-          style={{
-            whiteSpace: 'pre-wrap',
-            overflowWrap: 'anywhere',
-            fontFamily: 'inherit',
-            lineHeight: 1.8,
-          }}
-        >
-          {notaText}
-        </pre>
+      <section className="adm-v2-receipt-wrap">
+        <div className="adm-v2-receipt">
+          <div className="adm-v2-receipt-head">
+            <img src="/images/logo/logo-mitra.jpg" alt="Logo dWarna" />
+            <div>
+              <strong>dWarna Laundry Palopo</strong>
+              <small>Nota Digital Pesanan</small>
+            </div>
+          </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-          <button type="button" className="btn" onClick={handleCopy}>
-            <i className="fa-solid fa-copy" /> Salin Nota
-          </button>
+          <pre className="adm-v2-receipt-body">{notaText}</pre>
 
-          {waValid ? (
-            <a
-              href={waLink}
-              className="btn"
-              style={{ background: '#16834a' }}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <i className="fa-brands fa-whatsapp" /> Kirim via WhatsApp
-            </a>
-          ) : (
-            <p className="inline-help">Nomor WhatsApp pelanggan tidak valid.</p>
+          <div className="adm-v2-receipt-actions">
+            <button type="button" className="btn" onClick={handleCopy}>
+              <i className="fa-solid fa-copy" aria-hidden="true" />
+              &nbsp; Salin Nota
+            </button>
+
+            {waValid ? (
+              <a
+                href={waLink}
+                className="btn adm-v2-wa-btn"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="fa-brands fa-whatsapp" aria-hidden="true" />
+                &nbsp; Kirim via WhatsApp
+              </a>
+            ) : (
+              <p className="inline-help">
+                Nomor WhatsApp pelanggan tidak valid.
+              </p>
+            )}
+          </div>
+
+          {copyMsg && (
+            <div role="status" className="app-alert alert-success" style={{ marginTop: 14 }}>
+              {copyMsg}
+            </div>
           )}
         </div>
-
-        {copyMsg && (
-          <p className="inline-help" role="status" style={{ marginTop: 10 }}>
-            {copyMsg}
-          </p>
-        )}
       </section>
-    </>
+    </div>
   );
 }

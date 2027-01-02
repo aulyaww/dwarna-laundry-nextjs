@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
 const MENU = [
@@ -14,6 +14,17 @@ const MENU = [
   { href: '/admin/pengaturan-akun', icon: 'fa-user-gear', label: 'Akun Admin' },
 ];
 
+const PAGE_LABELS: Array<{ match: string; label: string; icon: string }> = [
+  { match: '/admin/dashboard', label: 'Dashboard', icon: 'fa-chart-pie' },
+  { match: '/admin/pesanan/tambah', label: 'Tambah Pesanan', icon: 'fa-plus' },
+  { match: '/admin/pesanan', label: 'Data Pesanan', icon: 'fa-bag-shopping' },
+  { match: '/admin/pelanggan/tambah', label: 'Tambah Pelanggan', icon: 'fa-user-plus' },
+  { match: '/admin/pelanggan', label: 'Data Pelanggan', icon: 'fa-users' },
+  { match: '/admin/riwayat', label: 'Riwayat Status', icon: 'fa-clock-rotate-left' },
+  { match: '/admin/notifikasi', label: 'Pemberitahuan', icon: 'fa-bell' },
+  { match: '/admin/pengaturan-akun', label: 'Akun Admin', icon: 'fa-user-gear' },
+];
+
 export default function AdminShell({
   children,
 }: {
@@ -22,6 +33,19 @@ export default function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
 
   async function handleLogout() {
     try {
@@ -34,75 +58,132 @@ export default function AdminShell({
     router.refresh();
   }
 
+  const currentMeta =
+    PAGE_LABELS.find((p) => pathname.startsWith(p.match)) ?? PAGE_LABELS[0];
+
   return (
-    <div className={`admin-body${sidebarOpen ? ' sidebar-open' : ''}`}>
-      <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} id="admin-sidebar">
-        <Link className="sidebar-brand" href="/" onClick={() => setSidebarOpen(false)}>
-          <img src="/images/logo/logo-mitra.jpg" alt="" />
-          <span>
+    <div className={`admin-body adm-shell${sidebarOpen ? ' sidebar-open' : ''}`}>
+      <aside
+        className={`sidebar adm-sidebar${sidebarOpen ? ' open' : ''}`}
+        id="admin-sidebar"
+      >
+        {/* Upgraded Brand / Logo Lockup */}
+        <Link
+          className="adm-brand"
+          href="/"
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Halaman utama dWarna Laundry"
+        >
+          <span className="adm-brand-frame">
+            <img src="/images/logo/logo-mitra.jpg" alt="Logo dWarna Laundry" />
+          </span>
+          <span className="adm-brand-text">
             <b>dWarna</b>
-            <small>Laundry</small>
+            <small>
+              Admin <i className="adm-brand-dot" aria-hidden="true" /> Panel
+            </small>
           </span>
         </Link>
-        <p className="sidebar-label">MENU UTAMA</p>
-        <nav aria-label="Navigasi pengelola" className="sidebar-nav">
+
+        <p className="adm-nav-label">MENU UTAMA</p>
+        <nav aria-label="Navigasi pengelola" className="adm-nav">
           {MENU.map((m) => {
-            const active = pathname === m.href || pathname.startsWith(m.href + '/');
+            const active =
+              pathname === m.href || pathname.startsWith(m.href + '/');
             return (
               <Link
                 key={m.href}
                 href={m.href}
-                className={active ? 'active' : undefined}
+                className={`adm-nav-link${active ? ' is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setSidebarOpen(false)}
               >
-                <span className="sidebar-ico">
+                <span className="adm-nav-ico" aria-hidden="true">
                   <i className={`fa-solid ${m.icon}`} />
                 </span>
-                {m.label}
+                <span className="adm-nav-text">{m.label}</span>
+                {active && <span className="adm-nav-pip" aria-hidden="true" />}
               </Link>
             );
           })}
         </nav>
 
-        <div className="sidebar-bottom">
-          <span className="demo-pill">
-            <i className="fa-solid fa-user-shield" />
-            &nbsp; Admin
-          </span>
-          <Link href="/">
-            <i className="fa-solid fa-arrow-left" />
-            &nbsp; Halaman Pelanggan
+        <div className="adm-sidebar-foot">
+          <div className="adm-role-card">
+            <span className="adm-role-ico" aria-hidden="true">
+              <i className="fa-solid fa-user-shield" />
+            </span>
+            <div>
+              <strong>Admin dWarna</strong>
+              <small>Akses Pengelola</small>
+            </div>
+          </div>
+
+          <Link className="adm-foot-link" href="/">
+            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+            <span>Halaman Pelanggan</span>
           </Link>
-          <button className="sidebar-logout" type="button" onClick={handleLogout}>
-            <i className="fa-solid fa-right-from-bracket" />
-            &nbsp; Keluar Akun
+
+          <button className="adm-logout-btn" type="button" onClick={handleLogout}>
+            <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
+            <span>Keluar Akun</span>
           </button>
         </div>
       </aside>
+
       <div
-        className={`sidebar-shade${sidebarOpen ? ' open' : ''}`}
+        className={`adm-shade${sidebarOpen ? ' is-open' : ''}`}
         onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
       />
 
-      <div className="admin-main">
-        <div className="admin-topbar">
-          <button
-            className="sidebar-toggle"
-            type="button"
-            aria-label="Buka navigasi"
-            onClick={() => setSidebarOpen((v) => !v)}
-          >
-            ☰
-          </button>
-          <span className="top-search" aria-label="Sistem pengelola">
-            ◈ &nbsp; Sistem Pengelolaan Laundry
-          </span>
-          <span className="top-user">
-            <i className="fa-solid fa-circle-user" />
-            &nbsp; Admin
-          </span>
-        </div>
-        <div className="admin-content">{children}</div>
+      <div className="admin-main adm-main">
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
+            <button
+              className="adm-menu-btn"
+              type="button"
+              aria-label="Buka navigasi"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen((v) => !v)}
+            >
+              <i
+                className={`fa-solid ${sidebarOpen ? 'fa-xmark' : 'fa-bars'}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div className="adm-crumb">
+              <span className="adm-crumb-ico" aria-hidden="true">
+                <i className={`fa-solid ${currentMeta.icon}`} />
+              </span>
+              <div>
+                <small>Sistem Pengelolaan</small>
+                <strong>{currentMeta.label}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="adm-topbar-right">
+            <Link href="/admin/pesanan/tambah" className="adm-quick-add">
+              <i className="fa-solid fa-plus" aria-hidden="true" />
+              <span>Pesanan Baru</span>
+            </Link>
+
+            <Link
+              href="/admin/pengaturan-akun"
+              className="adm-user-pill"
+              title="Pengaturan Akun Admin"
+            >
+              <span className="adm-user-avatar" aria-hidden="true">
+                AD
+              </span>
+              <span className="adm-user-label">Admin</span>
+            </Link>
+          </div>
+        </header>
+
+        <div className="admin-content adm-content">{children}</div>
       </div>
     </div>
   );

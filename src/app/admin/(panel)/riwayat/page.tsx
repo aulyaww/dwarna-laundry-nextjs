@@ -17,6 +17,13 @@ type HistoryRow = {
   } | null;
 };
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 export default function RiwayatPage() {
   const [rows, setRows] = useState<HistoryRow[]>([]);
   const [search, setSearch] = useState('');
@@ -62,15 +69,20 @@ export default function RiwayatPage() {
   }, [rows, search]);
 
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      <section className="adm-v2-head">
         <div>
+          <span className="adm-v2-eyebrow">AUDIT PROSES</span>
           <h1>Riwayat Status</h1>
           <p>
             Rekam jejak perubahan proses laundry. Bukan riwayat pembayaran.
           </p>
         </div>
-      </div>
+        <span className="adm-v2-count is-lg">
+          <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" />
+          &nbsp; {loading ? '…' : rows.length} aktivitas
+        </span>
+      </section>
 
       {error && (
         <div role="alert" className="app-alert alert-error">
@@ -78,23 +90,23 @@ export default function RiwayatPage() {
         </div>
       )}
 
-      <section className="admin-card">
-        <div className="filter-row">
-          <div className="search-input">
-            ⌕ &nbsp;
+      <section className="adm-v2-card">
+        <div className="adm-v2-toolbar">
+          <div className="adm-v2-search">
+            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
             <input
               type="search"
               aria-label="Cari riwayat"
-              placeholder="Cari kode atau nama pelanggan"
+              placeholder="Cari kode, nama pelanggan, atau status..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <span className="date-badge">Maksimal 300 riwayat terbaru</span>
+          <span className="adm-v2-count">Maks. 300 terbaru</span>
         </div>
 
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table adm-v2-table">
             <thead>
               <tr>
                 <th>Waktu</th>
@@ -106,36 +118,52 @@ export default function RiwayatPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => (
-                <tr key={r.id_riwayat}>
-                  <td>{waktu(r.berubah_pada)}</td>
-                  <td className="code-cell">
-                    {r.pesanan?.kode_pesanan ?? '–'}
-                  </td>
-                  <td>{r.pesanan?.pelanggan?.nama ?? '–'}</td>
-                  <td>
-                    <StatusBadge status={r.status_baru} />
-                  </td>
-                  <td>Admin</td>
-                  <td>
-                    <Link
-                      href={`/admin/pesanan/${r.id_pesanan}`}
-                      className="action-link"
-                    >
-                      Detail →
-                    </Link>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((r) => {
+                const nama = r.pesanan?.pelanggan?.nama ?? '–';
+                return (
+                  <tr key={r.id_riwayat}>
+                    <td className="adm-v2-muted">{waktu(r.berubah_pada)}</td>
+                    <td className="code-cell">
+                      <span className="adm-v2-code">
+                        {r.pesanan?.kode_pesanan ?? '–'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="adm-v2-person">
+                        <span className="adm-v2-avatar" aria-hidden="true">
+                          {getInitials(nama)}
+                        </span>
+                        <strong>{nama}</strong>
+                      </div>
+                    </td>
+                    <td>
+                      <StatusBadge status={r.status_baru} />
+                    </td>
+                    <td>
+                      <span className="adm-v2-order-pill">Admin</span>
+                    </td>
+                    <td>
+                      <Link
+                        href={`/admin/pesanan/${r.id_pesanan}`}
+                        className="adm-v2-action-btn"
+                      >
+                        Detail →
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
               {!loading && filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6}>Belum ada riwayat status.</td>
+                  <td colSpan={6} className="adm-v2-empty-cell">
+                    Belum ada riwayat status.
+                  </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
       </section>
-    </>
+    </div>
   );
 }

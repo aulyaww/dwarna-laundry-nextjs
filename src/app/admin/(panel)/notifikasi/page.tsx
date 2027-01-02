@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { waktu } from '@/lib/format';
 
 type NoticeRow = {
   id_notifikasi: number;
@@ -16,8 +17,12 @@ type NoticeRow = {
 
 export default function NotifikasiPage() {
   const [rows, setRows] = useState<NoticeRow[]>([]);
-  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: 'error' | 'success';
+    text: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
 
   async function loadNotices() {
     try {
@@ -36,7 +41,10 @@ export default function NotifikasiPage() {
         setRows((data as unknown as NoticeRow[]) || []);
       }
     } catch {
-      setFeedback({ type: 'error', text: 'Konfigurasi Supabase belum diatur di .env.local.' });
+      setFeedback({
+        type: 'error',
+        text: 'Konfigurasi Supabase belum diatur di .env.local.',
+      });
     } finally {
       setLoading(false);
     }
@@ -46,12 +54,20 @@ export default function NotifikasiPage() {
     loadNotices();
   }, []);
 
-  async function copyMessage(pesan: string) {
+  async function copyMessage(id: number, pesan: string) {
     try {
       await navigator.clipboard.writeText(pesan);
-      setFeedback({ type: 'success', text: 'Pesan berhasil disalin ke clipboard.' });
+      setCopiedId(id);
+      setFeedback({
+        type: 'success',
+        text: 'Pesan berhasil disalin ke clipboard.',
+      });
+      setTimeout(() => setCopiedId(null), 2200);
     } catch {
-      setFeedback({ type: 'error', text: 'Gagal menyalin otomatis. Silakan salin manual.' });
+      setFeedback({
+        type: 'error',
+        text: 'Gagal menyalin otomatis. Silakan salin manual.',
+      });
     }
   }
 
@@ -63,7 +79,10 @@ export default function NotifikasiPage() {
       .eq('id_notifikasi', id)
       .eq('status_pengiriman', 'Disiapkan');
     if (error) {
-      setFeedback({ type: 'error', text: 'Gagal memperbarui status pemberitahuan.' });
+      setFeedback({
+        type: 'error',
+        text: 'Gagal memperbarui status pemberitahuan.',
+      });
     } else {
       setFeedback({
         type: 'success',
@@ -73,14 +92,21 @@ export default function NotifikasiPage() {
     }
   }
 
+  const disiapkan = rows.filter((r) => r.status_pengiriman === 'Disiapkan').length;
+
   return (
-    <>
-      <div className="admin-page-title">
+    <div className="adm-v2">
+      <section className="adm-v2-head">
         <div>
+          <span className="adm-v2-eyebrow">PESAN WHATSAPP MANUAL</span>
           <h1>Pemberitahuan Selesai</h1>
           <p>Salin teks WhatsApp dan kirim manual kepada pelanggan.</p>
         </div>
-      </div>
+        <span className="adm-v2-count is-lg">
+          <i className="fa-solid fa-bell" aria-hidden="true" />
+          &nbsp; {loading ? '…' : disiapkan} perlu dikirim
+        </span>
+      </section>
 
       {feedback && (
         <div
@@ -91,51 +117,78 @@ export default function NotifikasiPage() {
         </div>
       )}
 
-      <section className="admin-card">
-        <h2>Pesan yang Disiapkan</h2>
-        <p className="inline-help">
-          Ini bukan integrasi WhatsApp otomatis. Status &quot;Disalin&quot;
-          hanya catatan internal dan tidak membuktikan pesan sudah terkirim.
+      <div className="adm-v2-info-banner">
+        <i className="fa-solid fa-circle-info" aria-hidden="true" />
+        <p>
+          Ini bukan integrasi WhatsApp otomatis. Status{' '}
+          <strong>&quot;Disalin&quot;</strong> hanya catatan internal dan tidak
+          membuktikan pesan sudah terkirim.
         </p>
+      </div>
 
-        {rows.map((n) => (
-          <article className="notice-item" key={n.id_notifikasi}>
-            <div className="notice-head">
-              <strong>
-                {n.pesanan?.kode_pesanan ?? '–'} •{' '}
-                {n.pesanan?.pelanggan?.nama ?? '–'}
-              </strong>
-              <span className="date-badge">{n.status_pengiriman}</span>
-            </div>
-            <textarea readOnly rows={4} value={n.pesan} />
-            <div className="notice-actions">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => copyMessage(n.pesan)}
-              >
-                Salin Pesan
-              </button>
-              {n.status_pengiriman === 'Disiapkan' && (
+      <section className="adm-v2-notice-grid">
+        {rows.map((n) => {
+          const isReady = n.status_pengiriman === 'Disiapkan';
+          return (
+            <article className="adm-v2-notice-card" key={n.id_notifikasi}>
+              <div className="adm-v2-notice-head">
+                <div>
+                  <span className="adm-v2-code">
+                    {n.pesanan?.kode_pesanan ?? '–'}
+                  </span>
+                  <h3>{n.pesanan?.pelanggan?.nama ?? '–'}</h3>
+                  <small>{waktu(n.dibuat_pada)}</small>
+                </div>
+                <span
+                  className={`adm-v2-notice-pill${isReady ? ' is-ready' : ' is-done'}`}
+                >
+                  {n.status_pengiriman}
+                </span>
+              </div>
+
+              <div className="adm-v2-bubble">
+                <pre>{n.pesan}</pre>
+              </div>
+
+              <div className="adm-v2-notice-actions">
                 <button
                   type="button"
-                  className="btn btn-sm"
-                  onClick={() => markCopied(n.id_notifikasi)}
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => copyMessage(n.id_notifikasi, n.pesan)}
                 >
-                  Tandai Sudah Disalin
+                  <i
+                    className={`fa-solid ${copiedId === n.id_notifikasi ? 'fa-check' : 'fa-copy'}`}
+                    aria-hidden="true"
+                  />
+                  &nbsp;{' '}
+                  {copiedId === n.id_notifikasi ? 'Tersalin!' : 'Salin Pesan'}
                 </button>
-              )}
-            </div>
-          </article>
-        ))}
+
+                {isReady && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => markCopied(n.id_notifikasi)}
+                  >
+                    <i className="fa-solid fa-check-double" aria-hidden="true" />
+                    &nbsp; Tandai Sudah Disalin
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
 
         {!loading && rows.length === 0 && (
-          <p>
-            Belum ada pemberitahuan. Pesan akan disiapkan saat status pesanan
-            diperbarui menjadi Selesai.
-          </p>
+          <div className="adm-v2-card adm-v2-card-pad adm-v2-empty-cell">
+            <i className="fa-regular fa-bell-slash" aria-hidden="true" />
+            <p>
+              Belum ada pemberitahuan. Pesan akan otomatis disiapkan saat status
+              pesanan diperbarui menjadi <strong>Selesai</strong>.
+            </p>
+          </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
